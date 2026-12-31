@@ -1577,4 +1577,5 @@
 "Something is in the way. Mine it first":"Något är i vägen. Hacka bort det först",
 "Click to place, R to rotate, 1–9 to change part, right click to stop":"Klicka för att ställa ut, R för att vrida, 1–9 för att byta del, högerklicka för att sluta",
 "Steps":"Trappsteg",
-"You got 100 class tokens!":"Du fick 100 klasstokens!"}
+"You got 100 class tokens!":"Du fick 100 klasstokens!",
+"You have {0} class tokens":"Du har {0} klasstokens"}
