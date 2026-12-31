@@ -144,7 +144,7 @@
     <div class="pair"><button class="go alt" id="friendsBtn">Friends</button><button class="go alt" id="worldsBtn">Worlds</button></div>
     <div id="quality">Graphics <button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div>
     <div class="set"><label for="vol">Sound</label><input id="vol" type="range" min="0" max="100"><label for="mus">Music</label><input id="mus" type="range" min="0" max="100"><label for="sens">Mouse speed</label><input id="sens" type="range" min="20" max="250"></div>
-    <p id="keys">WASD move, Shift run, Ctrl sneak, Space jump, left click hit or place, E use, C craft, 1–9 choose tool, R rotate, X remove building, T talk to friends, F power, G super attack, H hero, V change camera, M map, K skills, B dances, Q roll, right mouse button block with a shield, Esc pause</p>
+    <p id="keys">WASD move, mouse or arrow keys look around, Shift run, Ctrl sneak, Space jump, left click hit or place, E use, C craft, 1–9 choose tool, R rotate, X remove building, T talk to friends, F power, G super attack, H hero, V change camera, M map, K skills, B dances, Q roll, right mouse button block with a shield, Esc pause</p>
   </div></div>
   <div id="craft" class="screen"><div id="panel"><header><h2>Backpack</h2><button id="closeCraft" aria-label="Close">×</button></header>
     <div id="bag"></div><div id="recipes"></div></div></div>
@@ -593,7 +593,7 @@ function roundTree(seed, o) {
   const add = (x, y, z, r) => { leaves.push(puffball(R, x, y, z, r, 0.86, 2, o.low, o.high)); };
   add(top.x, o.h + o.c * 0.35, top.z, o.c); far.push(puffball(R, top.x, o.h + o.c * 0.35, top.z, o.c * 1.05, 0.9, 1, o.low, o.high));
   for (let i = 0; i < o.n; i++) { const a = i / o.n * 6.283 + R() * 0.7, d = o.c * (0.75 + R() * 0.35), r = o.c * (0.55 + R() * 0.25), x = top.x + Math.cos(a) * d, z = top.z + Math.sin(a) * d, y = o.h - o.c * 0.15 + R() * o.c * o.tall; add(x, y, z, r); wood.push(stick(mid, v(x, y - r * 0.2, z), o.r * 0.42, o.r * 0.16, 6)); if (i % 2 === 0) far.push(puffball(R, x, y, z, r * 1.2, 0.9, 1, o.low, o.high)); }
-  return { wood: merge(wood), leaves: merge(leaves), farGeo: merge(far), tinyGeo: merge([stick(v(0, -0.4, 0), v(0, o.h, 0), o.r * 1.2, o.r * 0.7, 3, o.bark, 1.2, true), puffball(makeRng(seed), top.x, o.h + o.c * (0.2 + o.tall * 0.3), top.z, o.c * 1.55, 0.72 + o.tall * 0.12, 1, o.low, o.high)]), height: o.h + o.c * 1.3 };
+  return { wood: merge(wood), leaves: merge(leaves), farGeo: merge(far), height: o.h + o.c * 1.3 };
 }
 function pineTree(seed, h) {
   const R = makeRng(seed), wood = [stick(v(0, -0.4, 0), v(0, h * 0.85, 0), h * 0.028, h * 0.008, 9, 0xffffff, 1.5)], leaves = [], far = [stick(v(0, -0.4, 0), v(0, h * 0.3, 0), h * 0.028, h * 0.02, 5, 0x5a4634)], low = new THREE.Color(0x174a35), high = new THREE.Color(0x4f9a58);
@@ -602,7 +602,7 @@ function pineTree(seed, h) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); return g; };
   for (let i = 0; i < 7; i++) { const t = i / 6; leaves.push(skirt(h * (0.17 + t * 0.66), h * 0.235 * (1 - t * 0.78) * (0.94 + R() * 0.12), h * (0.25 - t * 0.06), 18)); }
   for (let i = 0; i < 4; i++) { const t = i / 3; far.push(skirt(h * (0.17 + t * 0.6), h * 0.24 * (1 - t * 0.72), h * (0.32 - t * 0.06), 8)); }
-  return { wood: merge(wood), leaves: merge(leaves), farGeo: merge(far), tinyGeo: merge([skirt(h * 0.16, h * 0.23, h * 0.5, 6), skirt(h * 0.45, h * 0.15, h * 0.52, 6)]), height: h };
+  return { wood: merge(wood), leaves: merge(leaves), farGeo: merge(far), height: h };
 }
 const treeKinds = [
   { name: "oak", ...roundTree(5, { h: 4.6, r: 0.36, c: 2.0, n: 6, tall: 0.55, lean: 0.35, low: 0x2c6a2a, high: 0x8cc63f, bark: 0x6b4f38 }), wm: mats.bark },
@@ -611,6 +611,25 @@ const treeKinds = [
   { name: "pine", ...pineTree(3, 12.5), wm: mats.bark }, { name: "pine", ...pineTree(8, 9.5), wm: mats.bark },
 ];
 for (const k of treeKinds) { k.lm = crownMat; k.farMat = stillMat; }
+// Trees far away are pictures of the real trees, taken from 16 sides when the game starts. They get the same light as everything else.
+const VIEWS = 16, treePics = () => new THREE.WebGLRenderTarget(VIEWS * 192, treeKinds.length * 256, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), treeColor = treePics(), treeNormal = treePics();
+U.uTreeC = { value: treeColor.texture }; U.uTreeN = { value: treeNormal.texture };
+const picMat = patch(new THREE.MeshLambertMaterial(), "varying vec2 vPic; varying vec2 vTurn;\n",
+  { begin_vertex: `vec2 rot = normalize(vec2(instanceMatrix[0].x, -instanceMatrix[0].z)); vec2 toC = normalize(cameraPosition.xz - instanceMatrix[3].xz); vec2 dl = vec2(rot.x * toC.x - rot.y * toC.y, rot.y * toC.x + rot.x * toC.y);
+      vec3 transformed = vec3(dl.y * position.x, position.y, -dl.x * position.x); float side = floor(mod(atan(dl.x, dl.y) / 6.2831853 * ${VIEWS}.0 + 0.5, ${VIEWS}.0)); vPic = vec2((side + uv.x) / ${VIEWS}.0, uv.y); vTurn = rot;` },
+  "varying vec2 vPic; varying vec2 vTurn; uniform sampler2D uTreeC, uTreeN;\n",
+  { map_fragment: "vec4 pic = texture2D(uTreeC, vPic); if (pic.a < 0.4) discard; vec3 pc = pic.rgb / pic.a; diffuseColor.rgb *= pc * pc;",
+    normal_fragment_begin: "float faceDirection = 1.0; vec4 pn = texture2D(uTreeN, vPic); vec3 ln = pn.rgb / max(pn.a, 0.01) * 2.0 - 1.0; vec3 normal = normalize((viewMatrix * vec4(vTurn.x * ln.x + vTurn.y * ln.z, ln.y, vTurn.x * ln.z - vTurn.y * ln.x, 0.0)).xyz); vec3 nonPerturbedNormal = normal;",
+    lights_fragment_end: `#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\n float bl = pow(max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0), 3.0); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.1, 1.2, 0.4) * bl * 0.12;\n#endif` });
+treeKinds.forEach((k, row) => { let w = 0, y0 = 0, y1 = 0; for (const g of [k.wood, k.leaves]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { w = Math.max(w, Math.hypot(p.getX(i), p.getZ(i))); y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); } }
+  w *= 1.08; y1 += (y1 - y0) * 0.05; y0 -= (y1 - y0) * 0.03; const g = new THREE.PlaneGeometry(2 * w, y1 - y0).translate(0, (y0 + y1) / 2, 0), q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setY(i, (row + q.getY(i)) / treeKinds.length); k.pic = g; k.box = { w, y0, y1 }; });
+function photographTrees() {
+  const s = new THREE.Scene(), c = new THREE.OrthographicCamera(0, VIEWS, treeKinds.length, 0, -10, 10), mk = (leaf, map, nrm) => new THREE.ShaderMaterial({ vertexColors: true, blending: THREE.NoBlending, uniforms: { uNoise: U.uNoise, m: { value: map } }, vertexShader: "varying vec3 vL, vN, vC; varying vec2 vU; void main(){ vL = position; vN = normal; vC = color; vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "varying vec3 vL, vN, vC; varying vec2 vU; uniform sampler2D uNoise, m; void main(){ " + (nrm ? "gl_FragColor = vec4(normalize(vN) * 0.5 + 0.5, 1.0);" : leaf ? "float lf = texture2D(uNoise, vL.xz * 0.23 + vL.y * 0.31).a, lg = texture2D(uNoise, vL.zy * 0.55 + vL.x * 0.4).g; gl_FragColor = vec4(sqrt(vC * (0.62 + lf * 0.45 + lg * 0.32)), 1.0);" : "gl_FragColor = vec4(sqrt(vC * texture2D(m, vU).rgb), 1.0);") + " }" });
+  const lc = mk(1), nm = mk(0, null, 1), all = [], old = [renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha()];
+  treeKinds.forEach((k, row) => { const wc = mk(0, k.wm.map), { w, y0, y1 } = k.box; for (let i = 0; i < VIEWS; i++) for (const [g, m] of [[k.wood, wc], [k.leaves, lc]]) { const o = new THREE.Mesh(g, m), h = new THREE.Group(); o.rotation.y = -i / VIEWS * 2 * Math.PI; o.frustumCulled = false; h.add(o); h.scale.set(0.5 / w, 1 / (y1 - y0), 0.5 / w); h.position.set(i + 0.5, row - y0 / (y1 - y0), 0); s.add(h); all.push(o); } });
+  renderer.setClearColor(0, 0); renderer.setRenderTarget(treeColor); renderer.clear(); renderer.render(s, c); for (const o of all) o.material = nm; renderer.setRenderTarget(treeNormal); renderer.clear(); renderer.render(s, c); renderer.setRenderTarget(null); renderer.setClearColor(...old);
+}
 // Crystals: sealed by ancient magic until the right boss is beaten
 const crystalGeo = seed => { const R = makeRng(seed), l = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + R(), d = i ? 0.45 + R() * 0.2 : 0, h = i ? 0.6 + R() * 0.6 : 1.5, r = i ? 0.13 + R() * 0.08 : 0.24; l.push(piece(new THREE.CylinderGeometry(r * 0.75, r, h, 6, 1).toNonIndexed().translate(0, h / 2 - 0.1, 0).applyMatrix4(xform(v(Math.cos(a) * d, 0, Math.sin(a) * d), Math.sin(a) * d * 0.9, 0, -Math.cos(a) * d * 0.9)), i % 2 ? 0xffffff : 0xc8c8d8), piece(new THREE.ConeGeometry(r * 0.75, r * 1.5, 6).toNonIndexed().translate(0, h + r * 0.75 - 0.1, 0).applyMatrix4(xform(v(Math.cos(a) * d, 0, Math.sin(a) * d), Math.sin(a) * d * 0.9, 0, -Math.cos(a) * d * 0.9)), 0xffffff)); } const g = merge(l); g.computeVertexNormals(); return g; };
 
@@ -625,18 +644,18 @@ class Scatter {
   add(x, z, s, o = {}) { const it = { id: allItems.length, sc: this, kind: this.kind, x, z, y: heightAt(x, z) + (o.sink || 0), s, r: rng() * 6.28, tx: o.tx || 0, tz: o.tz || 0, tint: o.tint || new THREE.Color(1, 1, 1), alive: true, hp: o.hp || 1, max: o.hp || 1, rad: (o.rad || 0) * s };
     this.items.push(it); allItems.push(it); const k = hk(x, z); if (!hash.has(k)) hash.set(k, []); hash.get(k).push(it); return it; }
   make() { const mk = (geo, mat, cast, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.count = 0; for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); scene.add(m); return m; };
-    const n = Math.max(1, this.items.length); this.meshes = this.parts.map(p => Object.assign(mk(p.geo, p.mat, p.cast !== false, Math.min(n, 700)), { part: p })); if (this.far) this.farMesh = mk(this.far.geo, this.far.mat, false, n); if (this.far && this.far.tiny) this.tinyMesh = mk(this.far.tiny, this.far.mat, false, n); }
+    const n = Math.max(1, this.items.length); this.meshes = this.parts.map(p => Object.assign(mk(p.geo, p.mat, p.cast !== false, Math.min(n, 700)), { part: p })); if (this.far) this.farMesh = mk(this.far.geo, this.far.mat, false, n); if (this.far && this.far.tiny) this.tinyMesh = mk(this.far.tiny, this.far.tinyMat, false, n); }
   rebuild(px, pz, fx, fz) { let n = 0, f = 0, u = 0; const m = tmpM, e = new THREE.Euler(), q = tmpQ, p = new V3(), s = new V3();
     for (const it of this.items) { if (!it.alive) continue; const ex = it.x - px, ez = it.z - pz, d = Math.hypot(ex, ez); if (d > 32 && (ex * fx + ez * fz) / d < 0.3) continue;   // behind you
       if (d < this.radius && n < 700) { m.compose(p.set(it.x, it.y, it.z), q.setFromEuler(e.set(it.tx, it.r, it.tz)), s.setScalar(it.s));
         for (const me of this.meshes) { me.setMatrixAt(n, me.part.fruit && it.picked ? ZERO : m); me.setColorAt(n, me.part.plain ? WHITE : it.tint); } n++; }
-      else if (this.farMesh) { if (this.far.turn) m.compose(p.set(it.x, it.y, it.z), q.setFromEuler(e.set(it.tx, it.r, it.tz)), s.setScalar(it.s)); else m.makeScale(it.s, it.s, it.s).setPosition(it.x, it.y, it.z); if (this.tinyMesh && d > 95) { this.tinyMesh.setMatrixAt(u, m); this.tinyMesh.setColorAt(u++, it.tint); } else { this.farMesh.setMatrixAt(f, m); this.farMesh.setColorAt(f++, it.tint); } } }
+      else if (this.farMesh) { if (this.far.turn) m.compose(p.set(it.x, it.y, it.z), q.setFromEuler(e.set(it.tx, it.r, it.tz)), s.setScalar(it.s)); else m.makeScale(it.s, it.s, it.s).setPosition(it.x, it.y, it.z); if (this.tinyMesh && d > 60) { this.tinyMesh.setMatrixAt(u, m); this.tinyMesh.setColorAt(u++, it.tint); } else { this.farMesh.setMatrixAt(f, m); this.farMesh.setColorAt(f++, it.tint); } } }
     for (const me of this.meshes) { me.count = n; me.instanceMatrix.needsUpdate = me.instanceColor.needsUpdate = true; me.visible = n > 0; }
     for (const [q, c] of [[this.farMesh, f], [this.tinyMesh, u]]) if (q) { q.count = c; q.visible = c > 0; q.instanceMatrix.needsUpdate = q.instanceColor.needsUpdate = true; } }
 }
 function nearItems(x, z, r, fn) { for (let a = Math.floor((x - r) / 8); a <= Math.floor((x + r) / 8); a++) for (let b = Math.floor((z - r) / 8); b <= Math.floor((z + r) / 8); b++) { const l = hash.get(a * 4096 + b); if (l) for (const it of l) if (it.alive) fn(it); } }
 
-for (const k of treeKinds) k.sc = Object.assign(new Scatter("tree", [{ geo: k.wood, mat: k.wm, plain: true }, { geo: k.leaves, mat: k.lm }], Q.near, { geo: k.farGeo, mat: k.farMat, turn: 1, tiny: k.tinyGeo }), { tree: k });
+for (const k of treeKinds) k.sc = Object.assign(new Scatter("tree", [{ geo: k.wood, mat: k.wm, plain: true }, { geo: k.leaves, mat: k.lm }], Q.near, { geo: k.farGeo, mat: k.farMat, turn: 1, tiny: k.pic, tinyMat: picMat }), { tree: k });
 const rocksA = [new Scatter("rock", [{ geo: rockGeo(1, 6), mat: mats.rock }], 30, { geo: rockGeo(1, 2), mat: mats.rock, turn: 1 }), new Scatter("rock", [{ geo: rockGeo(2, 6, 0.95), mat: mats.rock }], 30, { geo: rockGeo(2, 2, 0.95), mat: mats.rock, turn: 1 })], cliffs = new Scatter("cliff", [{ geo: rockGeo(4, 11, 0.9, 0.5), mat: mats.rock }], 80, { geo: rockGeo(4, 4, 0.9, 0.5), mat: mats.rock, turn: 1 });
 const ores = new Scatter("ore", [{ geo: rockGeo(3, 6, 0.9), mat: mats.ore }], 30, { geo: rockGeo(3, 2, 0.9), mat: mats.ore, turn: 1 });
 const pebble = new Scatter("pebble", [{ geo: rockGeo(7, 3, 0.6), mat: mats.stone }], 60);
@@ -932,6 +951,7 @@ const RECIPES = [
   ["Build", ...Object.keys(PARTS).filter(k => !PARTS[k].fixed).map(k => [k, PARTS[k].cost, PARTS[k].d])],
 ];
 
+photographTrees();
 // Take a picture of every item for the backpack
 const icons = {};
 { const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, 0.01, 100), l = new THREE.DirectionalLight(0xfff0d8, 3.4); l.position.set(-2, 4, 3); s.add(new THREE.HemisphereLight(0xdfeaff, 0x8a7a60, 2.4), l); renderer.setSize(112, 112, false); renderer.setPixelRatio(1); renderer.setClearColor(0, 0);
@@ -1202,11 +1222,15 @@ document.querySelectorAll("#quality button").forEach(b => { b.classList.toggle("
 
 addEventListener("keydown", e => { if (e.repeat || /INPUT/.test(e.target.tagName) && e.target.type === "text") return; if (e.code === "KeyJ" && invite) return takeInvite(); if ($("words").classList.contains("show")) { if (e.code === "Escape" || e.code === "KeyT") return closeWords(); if (/^Digit[1-8]$/.test(e.code)) return speak(+e.code[5] - 1); return; } if (panelNow) { if (panelNow === "emotes" && /^Digit[1-6]$/.test(e.code)) { closePanel(); return emote(+e.code[5]); } if (["Escape", "KeyM", "KeyK", "KeyB", "KeyE", "KeyC", "Tab"].includes(e.code)) { e.preventDefault(); closePanel(); } return; } keys[e.code] = true; if (["Space", "Tab"].includes(e.code)) e.preventDefault(); if (e.code === "KeyC" || e.code === "Tab") { if (!$("hero").classList.contains("show")) state === "craft" ? closeCraft() : openCraft(); } if (e.code === "Escape") { if ($("hero").classList.contains("show")) closeHero(); else if (state === "craft") closeCraft(); else if ($("friends").classList.contains("show") || $("worlds").classList.contains("show")) { $("friends").classList.remove("show"); $("worlds").classList.remove("show"); } else if (placing) { stopPlacing(); drawHotbar(); } else pause(); } if (state !== "play") return;
   if (e.code === "Space") airJump(); if (e.code === "KeyM") return openPanel("map"); if (e.code === "KeyK") return openPanel("skills"); if (e.code === "KeyB") return openPanel("emotes"); if (e.code === "KeyQ") roll(); if (e.code === "KeyF") power(); if (e.code === "KeyG") superAttack(); if (e.code === "KeyV") { cam.third = !cam.third; store("tsgView", cam.third ? 3 : 1); } if (e.code === "KeyH") return openHero(); if (e.code === "KeyT") return openWords(); if (e.code === "KeyE") use(); if (e.code === "KeyR") spin++; if (e.code === "KeyX") demolish(); if (e.code.startsWith("Digit")) pickSlot((+e.code[5] + 9) % 10); });
-addEventListener("keyup", e => { keys[e.code] = false; }); addEventListener("blur", () => { for (const k in keys) keys[k] = false; mouseDown = false; });
+addEventListener("keyup", e => { keys[e.code] = false; }); addEventListener("blur", () => { for (const k in keys) keys[k] = false; mouseDown = false; edgeX = edgeY = 0; });
 function demolish() { if (!aim || aim.k !== "build") return say("Look at a building to remove it"); const s = aim.s; if (s.def.fixed) return say("This has stood here for a thousand years. Leave it"); if (s.type === "base" && builds.some(w => w !== s && w.type !== "base" && Math.hypot(w.x - s.x, w.z - s.z) < 2.3)) return say("Remove what stands on it first"); if (s.type === "chest" && Object.keys(s.items).length) return say("Empty the chest first"); tell("unbuild", { bid: s.bid }); removeBuild(s); for (const k in s.def.cost) { const n = Math.floor(s.def.cost[k] / 2); if (n) give(k, n); } sfx("chop"); }
 const turn = (dx, dy, k) => { P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.5, 1.5); };
 const cv = renderer.domElement;
-addEventListener("mousemove", e => { if (state === "play" && !TOUCH && (locked || dragLook)) turn(e.movementX, e.movementY, 0.0022 * mouseSpeed); });
+// The mouse always turns you, also when the browser won't lock it. Then the edges of the window keep turning, and the arrow keys work too
+let edgeX = 0, edgeY = 0;
+addEventListener("mousemove", e => { if (state !== "play" || TOUCH) { edgeX = edgeY = 0; return; } turn(e.movementX, e.movementY, 0.0022 * mouseSpeed); const q = (p, w) => p < w * 0.06 ? -1 : p > w * 0.94 ? 1 : 0; edgeX = locked ? 0 : q(e.clientX, innerWidth); edgeY = locked ? 0 : q(e.clientY, innerHeight); });
+document.documentElement.addEventListener("mouseleave", () => { edgeX = edgeY = 0; });
+function keyTurn(dt) { if (state !== "play") return; if (locked) edgeX = edgeY = 0; const x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) + edgeX * 0.8, y = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0) + edgeY * 0.4; if (x || y) turn(x * dt, y * dt * 0.6, 2.4); }
 cv.addEventListener("mousedown", e => { if (state !== "play" || TOUCH) return; if (!locked) { lock(); dragLook = true; } if (e.button === 2) { if (placing) { stopPlacing(); drawHotbar(); } else { rightDown = true; P.blockAt = U.uT.value; } } else mouseDown = true; });
 addEventListener("mouseup", e => { if (e.button === 2) { rightDown = false; dragLook = null; return; } mouseDown = false; dragLook = null; }); addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("wheel", e => { if (state !== "play") return; const t = bar.filter(k => ITEMS[k].tool); if (t.length) setTool(t[(t.indexOf(G.tool) + (e.deltaY > 0 ? 1 : -1) + t.length) % t.length]); });
@@ -1754,7 +1778,7 @@ let scale = Math.min(devicePixelRatio, Q.pr); function resize() { camera.aspect 
 
 // ---------- Moving around ----------
 function updatePlayer(dt) {
-  const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick2.y, r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick2.x, l = Math.max(1, Math.hypot(f, r)), moving = Math.hypot(f, r) > 0.1;
+  keyTurn(dt); const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - stick2.y, r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + stick2.x, l = Math.max(1, Math.hypot(f, r)), moving = Math.hypot(f, r) > 0.1;
   const land = heightAt(P.x, P.z); const wasSwim = P.swim; P.swim = land < -1.15 && P.y < -0.9 && !P.boat && !P.hook; if (P.swim && !wasSwim) sfx("splash"); P.crouch = keys.ControlLeft; let run = moving && f > 0 && G.sta > 1 && !P.crouch && !P.tired && (keys.ShiftLeft || keys.ShiftRight || (TOUCH && Math.hypot(stick2.x, stick2.y) > 0.92));
   G.sta = clamp(G.sta + dt * (run && !P.ride && !P.boat ? -13 * (1 - sk("wind") * 0.1) : G.rest > now2() ? 25 : 17), 0, 100); if (G.sta < 2) P.tired = true; if (G.sta > 25) P.tired = false;
   let sp = P.swim ? 2.6 : P.crouch ? 2.1 : run ? 7.4 : 4.5; if (land < 0 && !P.swim) sp *= 0.7; if (hero.cls === "wolf") sp *= 1.25; if (P.rally > 0) sp *= 1.3; if (P.fly) sp = P.dragon > 0 ? 17 : 10; if (P.draw > 0) sp *= 0.5; if (!P.fly) sp = extraSpeed(sp, run);
