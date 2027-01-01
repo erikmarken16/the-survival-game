@@ -1915,4 +1915,7 @@
 "Shadow map":"Skuggkarta",
 "[":"Å",
 "{0} shadows. Tap the map where you want to come up, as far away as you like":"{0} skuggor. Tryck på kartan där du vill komma upp, hur långt bort som helst",
-"That is water. Tap on land":"Där är det vatten. Tryck på land"}
+"That is water. Tap on land":"Där är det vatten. Tryck på land",
+"Needs no walls under it. Build walls and a roof on it":"Behöver inga väggar under. Bygg väggar och tak på den",
+"Needs no walls under it. Works as a flat roof too":"Behöver inga väggar under. Fungerar också som platt tak",
+"Aim at a foundation":"Sikta på ett golv"}
